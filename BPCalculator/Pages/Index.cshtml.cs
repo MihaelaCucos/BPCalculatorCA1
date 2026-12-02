@@ -20,7 +20,7 @@ namespace BPCalculator.Pages
         public IActionResult OnPost()
         {
             // extra validation
-            if (!(BP.Systolic > BP.Diastolic))
+            if (BP.Diastolic < 90 && BP.Systolic <= BP.Diastolic)
             {
                 ModelState.AddModelError("", "Systolic must be greater than Diastolic");
             }

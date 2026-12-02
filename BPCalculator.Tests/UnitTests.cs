@@ -29,6 +29,8 @@ public sealed class BloodPressureCategoryTests
     [DataRow(140, 70, BPCategory.High)]
     [DataRow(110, 90, BPCategory.High)]
     [DataRow(139, 90, BPCategory.High)]
+    [DataRow(70, 90, BPCategory.High)]
+    [DataRow(70, 100, BPCategory.High)]
     public void Category_ReturnsExpectedCategory(
         int systolic,
         int diastolic,
@@ -68,6 +70,18 @@ public sealed class BloodPressurePageModelTests
 
         Assert.IsInstanceOfType(result, typeof(PageResult));
         Assert.IsTrue(page.ModelState.IsValid);
+    }
+
+    [TestMethod]
+    public void OnPost_WhenDiastolicIsAtLeast90_AllowsHighCategoryEvenIfSystolicIsNotGreater()
+    {
+        var page = CreatePage(80, 95);
+
+        var result = page.OnPost();
+
+        Assert.IsInstanceOfType(result, typeof(PageResult));
+        Assert.IsTrue(page.ModelState.IsValid);
+        Assert.AreEqual(BPCategory.High, page.BP.Category);
     }
 
     [DataTestMethod]
