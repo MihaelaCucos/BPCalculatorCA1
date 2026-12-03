@@ -27,10 +27,22 @@ jobs:
         uses: browser-actions/setup-chrome@v2
         id: setup-chrome
 
-      - name: Run unit, integration, and browser acceptance tests
+      - name: Run business logic unit tests
+        run: mvn --batch-mode -Dtest=BloodPressureTest test
+
+      - name: Run controller tests
+        run: mvn --batch-mode -Dtest=BloodPressureControllerTest test
+
+      - name: Run HTTP integration tests
+        run: mvn --batch-mode -Dtest=BloodPressureIntegrationTest test
+
+      - name: Run browser acceptance tests
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: mvn --batch-mode clean verify
+        run: mvn --batch-mode -Dtest=RunCucumberAcceptanceTest test
+
+      - name: Package application and enforce coverage gates
+        run: mvn --batch-mode -DskipTests verify
 
       - name: Upload JaCoCo report
         if: always()

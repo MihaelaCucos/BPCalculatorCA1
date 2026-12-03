@@ -40,7 +40,7 @@ The JaCoCo HTML report is generated at `target/site/jacoco/index.html`. Browser 
 
 ## GitHub Actions and Azure deployment
 
-The workflow runs `mvn clean verify` for pushes to `master` and pull requests targeting `master`. A successful push to `master` deploys the JAR to the existing Azure Web App; pull requests run tests only. Configure the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub secret and ensure the App Service uses Java 21. No performance/load-test job is configured.
+The workflow runs the business-logic unit tests, controller tests, HTTP integration tests, and browser acceptance tests in sequence for pushes to `master` and pull requests targeting `master`. It then packages the application and checks JaCoCo coverage before a successful push to `master` deploys the JAR to the existing Azure Web App; pull requests run tests only. Configure the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub secret and ensure the App Service uses Java 21. No performance/load-test job is configured.
 
 ## Package
 

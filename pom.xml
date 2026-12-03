@@ -90,6 +90,9 @@
                 <executions>
                     <execution>
                         <id>prepare-agent</id>
+                        <configuration>
+                            <append>true</append>
+                        </configuration>
                         <goals>
                             <goal>prepare-agent</goal>
                         </goals>
