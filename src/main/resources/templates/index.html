@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(${title}, ~{::main})}">
+<body>
+<main>
+    <h4>BP Category Calculator</h4>
+    <hr/>
+    <div class="row">
+        <div class="col-md-4">
+            <form method="post" th:object="${bloodPressure}" id="form1">
+                <div th:if="${#fields.hasErrors()}" class="text-danger">
+                    <span th:errors="*{*}"></span>
+                </div>
+                <div class="form-group">
+                    <label th:for="systolic" class="control-label">Systolic</label>
+                    <input th:field="*{systolic}" type="number" class="form-control"/>
+                    <span th:if="${#fields.hasErrors('systolic')}" th:errors="*{systolic}" class="text-danger"></span>
+                </div>
+                <div class="form-group">
+                    <label th:for="diastolic" class="control-label">Diastolic</label>
+                    <input th:field="*{diastolic}" type="number" class="form-control"/>
+                    <span th:if="${#fields.hasErrors('diastolic')}" th:errors="*{diastolic}" class="text-danger"></span>
+                </div>
+                <div class="form-group">
+                    <input type="submit" value="Submit" class="btn btn-default"/>
+                </div>
+                <div class="form-group" th:if="${!#fields.hasErrors() and bloodPressure.category != null}">
+                    <span th:text="${bloodPressure.category.displayName}"></span>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,79 @@
+package com.bpcalculator;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(BloodPressureController.class)
+class BloodPressureControllerTest {
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void getHomePage() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("BP Category Calculator")));
+    }
+
+    @Test
+    void validPostRendersCategory() throws Exception {
+        mockMvc.perform(post("/").param("systolic", "120").param("diastolic", "79"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pre-High Blood Pressure")));
+    }
+
+    @Test
+    void equalSystolicAndDiastolicUsesPreHighCategory() throws Exception {
+        mockMvc.perform(post("/").param("systolic", "80").param("diastolic", "80"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pre-High Blood Pressure")));
+    }
+
+    @Test
+    void higherDiastolicUsesHighCategoryEvenWhenSystolicIsLower() throws Exception {
+        mockMvc.perform(post("/").param("systolic", "75").param("diastolic", "95"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("High Blood Pressure")));
+    }
+
+    @Test
+    void outOfRangePostRendersRangeError() throws Exception {
+        mockMvc.perform(post("/").param("systolic", "69").param("diastolic", "60"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Invalid Systolic Value")));
+    }
+
+    @Test
+    void privacyPageLoads() throws Exception {
+        mockMvc.perform(get("/Privacy"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Privacy Policy")));
+    }
+
+    @Test
+    void errorPageLoads() throws Exception {
+        mockMvc.perform(get("/Error"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Error")));
+    }
+
+    @Test
+    void missingReadingValuesDoNotCauseSystolicOrderError() throws Exception {
+        mockMvc.perform(post("/").param("diastolic", "80"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/").param("systolic", "120"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/"))
+                .andExpect(status().isOk());
+    }
+}

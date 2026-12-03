@@ -1,56 +1,46 @@
-# bp
-Blood Pressure Calculator
-ASP.Net Core
+# Blood Pressure Calculator
 
-## Browser acceptance tests
+Spring Boot 3, Java 21, Maven, and server-rendered Thymeleaf pages.
 
-The Gherkin acceptance scenarios run against the web app in headless Chrome using Selenium WebDriver. Selenium Manager resolves a compatible ChromeDriver automatically; a Chrome/Chromium browser must be installed locally. GitHub Actions installs Chrome for Testing before running the scenarios.
+## Blood pressure classification
+
+Systolic and diastolic values are validated independently against their supported ranges (70–190 and 40–100 mmHg). The calculator does not reject a reading when systolic is equal to or lower than diastolic; it assigns a category based on the more severe applicable threshold:
+
+1. **High:** systolic is at least 140, or diastolic is at least 90.
+2. **Low:** systolic is below 90 and diastolic is below 60.
+3. **Pre-High:** systolic is at least 120, or diastolic is at least 80.
+4. **Ideal:** none of the above.
+
+The higher category takes priority when the values fall into different regions. For example, `75/95` is High because diastolic is at least 90, and `80/80` is Pre-High because diastolic is at least 80.
+
+## Run
 
 ```sh
-dotnet build BPCalculator.AcceptanceTests/BPCalculator.AcceptanceTests.csproj --configuration Release
-dotnet test BPCalculator.AcceptanceTests/BPCalculator.AcceptanceTests.csproj --configuration Release
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+export PATH="$JAVA_HOME/bin:$PATH"
+mvn spring-boot:run
 ```
 
-If Selenium cannot locate your browser automatically, set `CHROME_BIN` to the Chrome/Chromium executable path.
+Open http://localhost:8080.
 
-## Performance baseline
-
-The NBomber performance project runs two workload scenarios against the app in `Production` mode: submitting a valid reading and submitting an invalid reading. Each scenario uses 10 concurrent virtual users for 30 seconds after a 5-second warm-up. The page-load-only case is covered by the k6 baseline profile.
-
-The initial acceptance targets are:
-
-- p95 response latency no greater than 1 second
-- at least 10 successful requests per second per scenario
-- zero failed requests
-
-These are deliberately modest starting targets for a small, stateless calculator. One second is a practical upper bound for a responsive page interaction, while 10 concurrent users and 10 requests per second provide a repeatable baseline without claiming to measure the app's maximum capacity. The workflow hosts the Release app locally with the Production environment settings, so the load does not reach the public Azure app. Results are a CI-runner baseline, not a production capacity guarantee.
-
-Run the load baseline with:
+## Tests and coverage
 
 ```sh
-dotnet test BPCalculator.PerformanceTests/BPCalculator.PerformanceTests.csproj --configuration Release
+mvn clean verify
 ```
 
-### Grafana k6 profiles
+The Maven verification runs:
 
-The k6 scripts add three presentation-style workload profiles against a local Production-mode app:
+- JUnit 5 unit tests for category rules and null handling.
+- Spring Boot integration tests against a randomly assigned HTTP port.
+- Cucumber/Gherkin browser acceptance tests with Selenium and headless Chrome.
+- JaCoCo HTML/XML coverage reporting and the existing 85% instruction and branch coverage gates.
 
-- **Baseline:** 1 virtual user for 30 seconds; checks the calculator page and targets p95 below 1 second.
-- **Load:** ramps from 1 to 10 virtual users over 60 seconds, then ramps down; simulates a normal form workload with mostly valid readings and occasional invalid input.
-- **Spike:** jumps from 1 to 20 virtual users, holds briefly, then returns to 1; targets p95 below 2 seconds during the short burst.
+The JaCoCo HTML report is generated at `target/site/jacoco/index.html`. Browser acceptance tests require Chrome or Chromium and Selenium Manager downloads a matching driver when needed.
 
-All profiles require a failed-request rate below 1% and at least 99% successful checks. The limits are starter targets for this small app, not assignment requirements or a production capacity claim. Soak and stress tests are left out because they consume more CI time or intentionally push the app toward failure. The CI jobs run the profiles locally in Production mode; they do not send traffic to Azure or upload results to Grafana Cloud.
-
-Install [Grafana k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) and start the app in one terminal:
-
-```sh
-ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5050 dotnet run --project BPCalculator/BPCalculator.csproj --configuration Release
-```
-
-Run the profiles from another terminal:
+## Package
 
 ```sh
-k6 run --env BASE_URL=http://127.0.0.1:5050 k6/baseline.js
-k6 run --env BASE_URL=http://127.0.0.1:5050 k6/load.js
-k6 run --env BASE_URL=http://127.0.0.1:5050 k6/spike.js
+mvn clean package
+java -jar target/bpcalculator-1.0.0.jar
 ```
