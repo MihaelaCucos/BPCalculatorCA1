@@ -38,6 +38,10 @@ The Maven verification runs:
 
 The JaCoCo HTML report is generated at `target/site/jacoco/index.html`. Browser acceptance tests require Chrome or Chromium and Selenium Manager downloads a matching driver when needed.
 
+## GitHub Actions and Azure deployment
+
+The workflow runs `mvn clean verify` for pushes to `master` and pull requests targeting `master`. A successful push to `master` deploys the JAR to the existing Azure Web App; pull requests run tests only. Configure the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub secret and ensure the App Service uses Java 21. No performance/load-test job is configured.
+
 ## Package
 
 ```sh
