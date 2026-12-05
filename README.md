@@ -42,6 +42,12 @@ The JaCoCo HTML report is generated at `target/site/jacoco/index.html`. Browser 
 
 The workflow runs the business-logic unit tests, controller tests, HTTP integration tests, and browser acceptance tests in sequence for pushes to `master` and pull requests targeting `master`. It then packages the application and checks JaCoCo coverage before a successful push to `master` deploys the JAR to the existing Azure Web App; pull requests run tests only. Configure the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub secret and ensure the App Service uses Java 21. No performance/load-test job is configured.
 
+### SonarQube Cloud findings
+
+The reported scan found two GitHub Actions dependencies referenced by movable version tags: `browser-actions/setup-chrome` and `azure/webapps-deploy`. Both were pinned to full commit SHAs, and the other workflow actions were pinned the same way to prevent their references from changing unexpectedly.
+
+The scan dashboard also showed a Security rating of C with two open issues, Reliability A, Maintainability A, 96.7% coverage, and 0% duplication. Re-run the workflow after the SHA-pin changes and review the SonarQube Cloud Quality Gate to confirm the findings are cleared; any remaining security issues should be reviewed in the SonarQube project.
+
 ## Package
 
 ```sh
