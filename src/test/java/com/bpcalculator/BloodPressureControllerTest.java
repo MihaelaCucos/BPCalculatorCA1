@@ -21,9 +21,14 @@ class BloodPressureControllerTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("BP Category Calculator")))
+                .andExpect(content().string(containsString("<title>BP Category Calculator - BPCalculator</title>")))
                 .andExpect(content().string(containsString(
                         "integrity=\"sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N\"")))
-                .andExpect(content().string(containsString("crossorigin=\"anonymous\"")));
+                .andExpect(content().string(containsString("crossorigin=\"anonymous\"")))
+                .andExpect(content().string(containsString("for=\"systolic\"")))
+                .andExpect(content().string(containsString("id=\"systolic\"")))
+                .andExpect(content().string(containsString("for=\"diastolic\"")))
+                .andExpect(content().string(containsString("id=\"diastolic\"")));
     }
 
     @Test
@@ -58,14 +63,16 @@ class BloodPressureControllerTest {
     void privacyPageLoads() throws Exception {
         mockMvc.perform(get("/Privacy"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Privacy Policy")));
+                .andExpect(content().string(containsString("Privacy Policy")))
+                .andExpect(content().string(containsString("<title>Privacy Policy - BPCalculator</title>")));
     }
 
     @Test
     void errorPageLoads() throws Exception {
         mockMvc.perform(get("/Error"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Error")));
+                .andExpect(content().string(containsString("Error")))
+                .andExpect(content().string(containsString("<title>Error - BPCalculator</title>")));
     }
 
     @Test

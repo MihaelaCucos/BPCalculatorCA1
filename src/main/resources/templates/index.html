@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout :: layout(${title}, ~{::main})}">
+<head>
+    <title>BP Category Calculator - BPCalculator</title>
+</head>
 <body>
 <main>
     <h4>BP Category Calculator</h4>
@@ -12,13 +15,13 @@
                     <span th:errors="*{*}"></span>
                 </div>
                 <div class="form-group">
-                    <label th:for="systolic" class="control-label">Systolic</label>
-                    <input th:field="*{systolic}" type="number" class="form-control"/>
+                    <label for="systolic" class="control-label">Systolic</label>
+                    <input id="systolic" th:field="*{systolic}" type="number" class="form-control"/>
                     <span th:if="${#fields.hasErrors('systolic')}" th:errors="*{systolic}" class="text-danger"></span>
                 </div>
                 <div class="form-group">
-                    <label th:for="diastolic" class="control-label">Diastolic</label>
-                    <input th:field="*{diastolic}" type="number" class="form-control"/>
+                    <label for="diastolic" class="control-label">Diastolic</label>
+                    <input id="diastolic" th:field="*{diastolic}" type="number" class="form-control"/>
                     <span th:if="${#fields.hasErrors('diastolic')}" th:errors="*{diastolic}" class="text-danger"></span>
                 </div>
                 <div class="form-group">
