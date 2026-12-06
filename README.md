@@ -2,6 +2,20 @@
 
 Spring Boot 3, Java 21, Maven, and server-rendered Thymeleaf pages.
 
+## Project layout
+
+```text
+.github/workflows/build-deploy.yml  Java tests, SonarQube analysis, and Azure deployment
+.vscode/                            Java/Maven tasks and Azure App Service settings
+src/main/java/                      Spring Boot application and business logic
+src/main/resources/                 Thymeleaf templates and static assets
+src/test/java/                      Unit, controller, integration, and acceptance tests
+src/test/resources/features/        Cucumber feature files
+pom.xml                             Maven build and test configuration
+```
+
+The test suites stay inside Maven's standard source tree rather than in separate legacy .NET project folders. k6 files and workflows are intentionally not included.
+
 ## Blood pressure classification
 
 Systolic and diastolic values are validated independently against their supported ranges (70–190 and 40–100 mmHg). The calculator does not reject a reading when systolic is equal to or lower than diastolic; it assigns a category based on the more severe applicable threshold:
