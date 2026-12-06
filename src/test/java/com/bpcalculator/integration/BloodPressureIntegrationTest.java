@@ -25,7 +25,7 @@ class BloodPressureIntegrationTest {
 
     @Test
     void servesHomePrivacyAndErrorPages() {
-        assertPage("/", "BP Category Calculator");
+        assertPage("/", "BP Category Calculator CA 2026");
         assertPage("/Privacy", "Privacy Policy");
         assertPage("/Error", "An error occurred while processing your request.");
     }

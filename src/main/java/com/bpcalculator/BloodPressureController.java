@@ -12,7 +12,7 @@ public class BloodPressureController {
     @GetMapping("/")
     public String index(Model model) {
         model.addAttribute("bloodPressure", new BloodPressure(100, 60));
-        model.addAttribute("title", "BP Category Calculator");
+        model.addAttribute("title", "BP Category Calculator CA 2026");
         return "index";
     }
 
@@ -20,7 +20,7 @@ public class BloodPressureController {
     public String calculate(@Valid BloodPressure bloodPressure,
                             BindingResult bindingResult,
                             Model model) {
-        model.addAttribute("title", "BP Category Calculator");
+        model.addAttribute("title", "BP Category Calculator CA 2026");
         model.addAttribute("bloodPressure", bloodPressure);
 
         return "index";

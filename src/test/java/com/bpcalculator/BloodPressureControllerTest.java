@@ -20,8 +20,9 @@ class BloodPressureControllerTest {
     void getHomePage() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("BP Category Calculator")))
-                .andExpect(content().string(containsString("<title>BP Category Calculator - BPCalculator</title>")))
+                .andExpect(content().string(containsString("BP Category Calculator CA 2026")))
+                .andExpect(content().string(containsString(
+                        "<title>BP Category Calculator CA 2026 - BPCalculator</title>")))
                 .andExpect(content().string(containsString(
                         "integrity=\"sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N\"")))
                 .andExpect(content().string(containsString("crossorigin=\"anonymous\"")))
