@@ -44,9 +44,11 @@ The workflow runs the business-logic unit tests, controller tests, HTTP integrat
 
 ### SonarQube Cloud findings
 
-The reported scan found two GitHub Actions dependencies referenced by movable version tags: `browser-actions/setup-chrome` and `azure/webapps-deploy`. Both were pinned to full commit SHAs, and the other workflow actions were pinned the same way to prevent their references from changing unexpectedly.
+The reported scans found two supply-chain issues in the GitHub Actions workflow: `browser-actions/setup-chrome` and `azure/webapps-deploy` were referenced by movable version tags. All workflow actions are now pinned to full commit SHAs so their code cannot change unexpectedly between runs.
 
-The scan dashboard also showed a Security rating of C with two open issues, Reliability A, Maintainability A, 96.7% coverage, and 0% duplication. Re-run the workflow after the SHA-pin changes and review the SonarQube Cloud Quality Gate to confirm the findings are cleared; any remaining security issues should be reviewed in the SonarQube project.
+SonarQube also flagged the Bootstrap 4.6.2 stylesheet loaded from jsDelivr because it lacked Subresource Integrity (SRI). The layout now includes the stylesheet's SHA-384 integrity hash and `crossorigin="anonymous"`, and a controller test checks that both attributes are rendered.
+
+The captured dashboard showed a Security rating of C with two open issues, Reliability A, Maintainability A, 96.7% coverage, and 0% duplication. These are findings from that scan; rerun the GitHub Actions workflow and review the SonarQube Cloud Quality Gate to confirm the updated results and address anything that remains.
 
 ## Package
 
