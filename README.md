@@ -40,7 +40,9 @@ The JaCoCo HTML report is generated at `target/site/jacoco/index.html`. Browser 
 
 ## GitHub Actions and Azure deployment
 
-The workflow runs the business-logic unit tests, controller tests, HTTP integration tests, and browser acceptance tests in sequence for pushes to `master` and pull requests targeting `master`. It then packages the application and checks JaCoCo coverage before a successful push to `master` deploys the JAR to the existing Azure Web App; pull requests run tests only. Configure the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub secret and ensure the App Service uses Java 21. No performance/load-test job is configured.
+The workflow runs the business-logic unit tests, controller tests, HTTP integration tests, and browser acceptance tests in sequence for pushes to `master` and pull requests targeting `master`. It then packages the application and checks JaCoCo coverage before a successful push to `master` deploys the JAR to the existing Azure Web App; pull requests run tests only. The deploy step uses the pinned Azure Web Apps Deploy v3 action and the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub environment secret.
+
+Configure the App Service **Stack** as **Java**, select **Java 21** and the latest available Java 21 minor version, and choose **Java SE** as the web server. The Spring Boot artifact is an executable JAR with embedded Tomcat, so it should run on Java SE rather than an externally managed Tomcat server. Save the settings and restart the app. No performance/load-test job is configured.
 
 ### SonarQube Cloud findings
 
