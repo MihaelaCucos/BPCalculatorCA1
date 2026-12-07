@@ -89,7 +89,7 @@ jobs:
       name: Development
       url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
     env:
-      AZURE_WEBAPP_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+      AZURE_WEBAPP_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING }}
     steps:
       - name: Download Spring Boot application
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -100,7 +100,7 @@ jobs:
       - name: Verify Azure publish profile is available
         run: |
           if [ -z "$AZURE_WEBAPP_PUBLISH_PROFILE" ]; then
-            echo "::error::AZURE_WEBAPP_PUBLISH_PROFILE is not configured."
+            echo "::error::AZURE_WEBAPP_PUBLISH_PROFILE_STAGING is not configured."
             exit 1
           fi
 
@@ -109,5 +109,6 @@ jobs:
         uses: Azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3.0.8
         with:
           app-name: bpcalculatorca1
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          slot-name: staging
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING }}
           package: package/bpcalculator-1.0.0.jar

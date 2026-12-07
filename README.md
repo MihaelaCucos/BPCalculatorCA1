@@ -54,9 +54,9 @@ The JaCoCo HTML report is generated at `target/site/jacoco/index.html`. Browser 
 
 ## GitHub Actions and Azure deployment
 
-The workflow runs the business-logic unit tests, controller tests, HTTP integration tests, and browser acceptance tests in sequence for pushes to `master` and pull requests targeting `master`. It then packages the application and checks JaCoCo coverage before a successful push to `master` deploys the JAR to the existing Azure Web App; pull requests run tests only. The deploy step uses the pinned Azure Web Apps Deploy v3 action and the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub environment secret.
+The workflow runs the business-logic unit tests, controller tests, HTTP integration tests, and browser acceptance tests in sequence for pushes to `master` and pull requests targeting `master`. It then packages the application and checks JaCoCo coverage. A successful push to `master` deploys the JAR to the Azure `staging` slot; pull requests run verification only. The deploy step uses the pinned Azure Web Apps Deploy v3 action, `slot-name: staging`, and the repository secret `AZURE_WEBAPP_PUBLISH_PROFILE_STAGING`, which must contain the publish profile downloaded for that slot. The existing GitHub environment name `Development` does not select the Azure slot, and its separately scoped `AZURE_WEBAPP_PUBLISH_PROFILE` secret is not used by this deploy step.
 
-Configure the App Service **Stack** as **Java**, select **Java 21** and the latest available Java 21 minor version, and choose **Java SE** as the web server. The Spring Boot artifact is an executable JAR with embedded Tomcat, so it should run on Java SE rather than an externally managed Tomcat server. Save the settings and restart the app. No performance/load-test job is configured.
+Configure the staging slot's App Service **Stack** as **Java**, select **Java 21** and the latest available Java 21 minor version, and choose **Java SE** as the web server. The Spring Boot artifact is an executable JAR with embedded Tomcat, so it should run on Java SE rather than an externally managed Tomcat server. Test the deployed staging URL directly after the workflow completes. The workflow does not automatically swap staging into production; use the Azure slot **Swap** action only after staging checks pass. No performance/load-test job is configured.
 
 ### SonarQube Cloud findings
 
