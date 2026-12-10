@@ -7,6 +7,7 @@ Spring Boot 3, Java 21, Maven, and server-rendered Thymeleaf pages.
 ```text
 .github/workflows/build-deploy.yml  Java tests, SonarQube analysis, and Azure deployment
 .vscode/                            Java/Maven tasks and Azure App Service settings
+perf/staging.js                     Low-load k6 checks for the staging slot
 src/main/java/                      Spring Boot application and business logic
 src/main/resources/                 Thymeleaf templates and static assets
 src/test/java/                      Unit, controller, integration, and acceptance tests
@@ -14,7 +15,7 @@ src/test/resources/features/        Cucumber feature files
 pom.xml                             Maven build and test configuration
 ```
 
-The test suites stay inside Maven's standard source tree rather than in separate legacy .NET project folders. k6 files and workflows are intentionally not included.
+The test suites stay inside Maven's standard source tree rather than in separate legacy .NET project folders.
 
 ## Blood pressure classification
 
@@ -52,11 +53,26 @@ The Maven verification runs:
 
 The JaCoCo HTML report is generated at `target/site/jacoco/index.html`. Browser acceptance tests require Chrome or Chromium and Selenium Manager downloads a matching driver when needed.
 
-## GitHub Actions and Azure deployment
+## CI/CD and release strategy
 
-The workflow runs the business-logic unit tests, controller tests, HTTP integration tests, and browser acceptance tests in sequence for pushes to `master` and pull requests targeting `master`. It then packages the application and checks JaCoCo coverage. A successful push to `master` deploys the JAR to the Azure `staging` slot; pull requests run verification only. The deploy step uses the pinned Azure Web Apps Deploy v3 action, `slot-name: staging`, and the repository secret `AZURE_WEBAPP_PUBLISH_PROFILE_STAGING`, which must contain the publish profile downloaded for that slot. The existing GitHub environment name `Development` does not select the Azure slot, and its separately scoped `AZURE_WEBAPP_PUBLISH_PROFILE` secret is not used by this deploy step.
+The GitHub Actions workflow follows the assessment stages in order:
 
-Configure the staging slot's App Service **Stack** as **Java**, select **Java 21** and the latest available Java 21 minor version, and choose **Java SE** as the web server. The Spring Boot artifact is an executable JAR with embedded Tomcat, so it should run on Java SE rather than an externally managed Tomcat server. Test the deployed staging URL directly after the workflow completes. The workflow does not automatically swap staging into production; use the Azure slot **Swap** action only after staging checks pass. No performance/load-test job is configured.
+1. **CI - tests:** run business logic, controller, and HTTP integration tests, followed by Cucumber/Selenium BDD acceptance tests. JaCoCo collects the coverage report.
+2. **CI - coverage and package:** enforce at least 85% instruction and branch coverage, then package the executable Spring Boot JAR.
+3. **CI - code analysis:** submit the coverage report to SonarQube Cloud and wait for its quality gate.
+4. **CI - dependency security:** on pull requests, GitHub's Dependency Review action blocks newly introduced dependencies with high or critical known vulnerabilities. Enable the repository dependency graph and Dependabot alerts for ongoing vulnerability notifications; scheduled dependency update pull requests are not configured.
+5. **Pass artifact to CD:** upload the verified JAR only after analysis and dependency review pass; deployment downloads that same JAR.
+6. **CD - staging release:** on a successful push to `master`, deploy that same JAR to the Azure `staging` slot using the pinned Azure Web Apps Deploy v3 action and the repository secret `AZURE_WEBAPP_PUBLISH_PROFILE_STAGING`. The secret must contain the publish profile downloaded from the staging slot.
+7. **CD - staging validation:** run REST Assured smoke checks against the deployed URL, then Selenium/Cucumber browser end-to-end tests, a low-load k6 performance check, and an OWASP ZAP passive baseline scan. Any failing check blocks this validation job.
+8. **Production promotion:** after reviewing the staging checks, manually swap the staging and production slots in Azure. This is a blue-green release: production continues serving its current version until the swap, and a reverse swap can roll back the application version. The workflow does not automatically swap production.
+
+The staging App Service must use the **Java 21** stack with **Java SE** (the Spring Boot JAR includes embedded Tomcat). Configure a required reviewer on the GitHub `Staging` environment if staging deployments need approval. The production slot swap is a separate manual authorization gate in Azure.
+
+REST Assured is used only for post-deployment checks, so those checks do not contribute to the application JaCoCo coverage gate. The k6 test in `perf/staging.js` uses three virtual users for 30 seconds, checks the home page and a valid calculation, and enforces under 1% failed requests and a 95th-percentile response time below 1.5 seconds. This is a small staging baseline, not a stress test.
+
+The workflow does not configure continuous telemetry. For an operational release, connect the App Service to Azure Application Insights and review availability, errors, and response times after the production swap.
+
+No active penetration test is run: the ZAP baseline is a passive, unauthenticated DAST scan, not a substitute for a full penetration test.
 
 ### SonarQube Cloud findings
 

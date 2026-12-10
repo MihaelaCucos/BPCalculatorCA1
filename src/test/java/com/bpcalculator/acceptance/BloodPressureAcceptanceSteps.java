@@ -20,6 +20,9 @@ public class BloodPressureAcceptanceSteps {
     @Value("${local.server.port}")
     private int port;
 
+    @Value("${e2e.base-url:}")
+    private String configuredBaseUrl;
+
     private WebDriver browser;
 
     @Before
@@ -31,7 +34,10 @@ public class BloodPressureAcceptanceSteps {
             options.setBinary(chromeBinary);
         }
         browser = new ChromeDriver(options);
-        browser.get("http://127.0.0.1:" + port + "/");
+        String baseUrl = configuredBaseUrl.isBlank()
+                ? "http://127.0.0.1:" + port
+                : configuredBaseUrl;
+        browser.get(baseUrl);
     }
 
     @Given("I have opened the blood pressure calculator")

@@ -9,9 +9,11 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   verify:
+    name: CI - verify, analyze, and scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -36,12 +38,12 @@ jobs:
       - name: Run HTTP integration tests
         run: mvn --batch-mode -Dtest=BloodPressureIntegrationTest test
 
-      - name: Run browser acceptance tests
+      - name: Run BDD acceptance tests
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: mvn --batch-mode -Dtest=RunCucumberAcceptanceTest test
 
-      - name: Package application and enforce coverage gates
+      - name: Enforce coverage gates and package application
         run: mvn --batch-mode -DskipTests verify
 
       - name: Analyze with SonarQube Cloud
@@ -64,6 +66,12 @@ jobs:
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
             -Dsonar.qualitygate.wait=true
 
+      - name: Review dependency changes for vulnerabilities
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
+        with:
+          fail-on-severity: high
+
       - name: Upload JaCoCo report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -79,36 +87,81 @@ jobs:
           path: target/bpcalculator-1.0.0.jar
           if-no-files-found: error
 
-  deploy:
+  deploy-staging:
+    name: CD - deploy to staging
     runs-on: ubuntu-latest
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     permissions:
       contents: none
     environment:
-      name: Development
-      url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
-    env:
-      AZURE_WEBAPP_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING }}
+      name: Staging
+      url: https://bpcalculatorca1-staging-e9axasbhf9gbfecy.denmarkeast-01.azurewebsites.net
     steps:
-      - name: Download Spring Boot application
+      - name: Download verified application
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: springboot-app
           path: package
 
-      - name: Verify Azure publish profile is available
+      - name: Verify Azure staging publish profile is available
+        env:
+          AZURE_WEBAPP_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING }}
         run: |
           if [ -z "$AZURE_WEBAPP_PUBLISH_PROFILE" ]; then
             echo "::error::AZURE_WEBAPP_PUBLISH_PROFILE_STAGING is not configured."
             exit 1
           fi
 
-      - name: Deploy to Azure Web App
-        id: deploy-to-webapp
+      - name: Deploy to Azure staging slot
         uses: Azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3.0.8
         with:
           app-name: bpcalculatorca1
           slot-name: staging
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING }}
           package: package/bpcalculator-1.0.0.jar
+
+  validate-staging:
+    name: CD - validate staging
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    permissions:
+      contents: read
+    env:
+      STAGING_URL: https://bpcalculatorca1-staging-e9axasbhf9gbfecy.denmarkeast-01.azurewebsites.net
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        id: setup-chrome
+
+      - name: Run REST Assured staging smoke tests
+        run: mvn --batch-mode -Dtest=StagingSmokeTest "-Dstaging.base.url=$STAGING_URL" test
+
+      - name: Run Selenium/Cucumber end-to-end tests against staging
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: mvn --batch-mode -Dtest=RunCucumberAcceptanceTest "-De2e.base-url=$STAGING_URL" test
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: "2.4.0"
+
+      - name: Run low-load k6 performance test against staging
+        run: k6 run perf/staging.js
+
+      - name: Run OWASP ZAP passive baseline scan against staging
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: ${{ env.STAGING_URL }}
+          allow_issue_writing: false
+          fail_action: true
