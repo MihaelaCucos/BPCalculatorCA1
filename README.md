@@ -79,10 +79,11 @@ No active penetration test is run: the ZAP baseline is a passive, unauthenticate
 SonarQube identified these issues and the project now addresses them:
 
 - GitHub Actions dependencies `browser-actions/setup-chrome` and `azure/webapps-deploy` used movable version tags. All workflow actions are now pinned to full commit SHAs.
+- SonarQube flagged the workflow-level `pull-requests: read` permission as too broad in scope. Read permissions are now set on the `verify` job, which needs them for checkout and Dependency Review; other jobs have only their required permissions.
 - The Bootstrap 4.6.2 stylesheet loaded from jsDelivr lacked Subresource Integrity (SRI). The shared layout now includes its SHA-384 integrity hash and `crossorigin="anonymous"`.
 - The `index`, `error`, and `privacy` templates lacked explicit `<title>` tags, and the systolic and diastolic fields lacked explicit label associations. The templates now define page titles and matching label `for`/input `id` attributes.
 
-Controller tests verify the rendered page titles, Bootstrap SRI attributes, and input-label associations. The earlier dashboard showed a Security rating of C with two open issues, Reliability A, Maintainability A, 96.7% coverage, and 0% duplication. Rerun the GitHub Actions workflow and review the SonarQube Cloud Quality Gate for current results.
+The CI Selenium setup also installs the ChromeDriver matching the Chrome version and explicitly points Selenium to it, avoiding failures caused by an older preinstalled driver on the runner. Controller tests verify the rendered page titles, Bootstrap SRI attributes, and input-label associations. The earlier dashboard showed a Security rating of C with two open issues, Reliability A, Maintainability A, 96.7% coverage, and 0% duplication. Rerun the GitHub Actions workflow and review the SonarQube Cloud Quality Gate for current results.
 
 ## Package
 
