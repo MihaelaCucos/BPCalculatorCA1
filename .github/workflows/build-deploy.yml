@@ -28,6 +28,8 @@ jobs:
       - name: Set up Chrome
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
         id: setup-chrome
+        with:
+          install-chromedriver: true
 
       - name: Run business logic unit tests
         run: mvn --batch-mode -Dtest=BloodPressureTest test
@@ -41,7 +43,7 @@ jobs:
       - name: Run BDD acceptance tests
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: mvn --batch-mode -Dtest=RunCucumberAcceptanceTest test
+        run: mvn --batch-mode -Dtest=RunCucumberAcceptanceTest "-Dwebdriver.chrome.driver=${{ steps.setup-chrome.outputs.chromedriver-path }}" test
 
       - name: Enforce coverage gates and package application
         run: mvn --batch-mode -DskipTests verify
@@ -142,6 +144,8 @@ jobs:
       - name: Set up Chrome
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
         id: setup-chrome
+        with:
+          install-chromedriver: true
 
       - name: Run REST Assured staging smoke tests
         run: mvn --batch-mode -Dtest=StagingSmokeTest "-Dstaging.base.url=$STAGING_URL" test
@@ -149,7 +153,7 @@ jobs:
       - name: Run Selenium/Cucumber end-to-end tests against staging
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: mvn --batch-mode -Dtest=RunCucumberAcceptanceTest "-De2e.base-url=$STAGING_URL" test
+        run: mvn --batch-mode -Dtest=RunCucumberAcceptanceTest "-Dwebdriver.chrome.driver=${{ steps.setup-chrome.outputs.chromedriver-path }}" "-De2e.base-url=$STAGING_URL" test
 
       - name: Set up k6
         uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
