@@ -60,7 +60,7 @@ The GitHub Actions workflow follows the assessment stages in order:
 1. **CI - tests:** run business logic, controller, and HTTP integration tests, followed by Cucumber/Selenium BDD acceptance tests. JaCoCo collects the coverage report.
 2. **CI - coverage and package:** enforce at least 85% instruction and branch coverage, then package the executable Spring Boot JAR.
 3. **CI - code analysis:** submit the coverage report to SonarQube Cloud and wait for its quality gate.
-4. **CI - dependency security:** on pull requests, GitHub's Dependency Review action blocks newly introduced dependencies with high or critical known vulnerabilities. Enable the repository dependency graph and Dependabot alerts for ongoing vulnerability notifications; scheduled dependency update pull requests are not configured.
+4. **CI - dependency security:** OWASP Dependency-Check scans Maven dependencies against known CVEs and fails the build for findings with CVSS 7 or higher. GitHub's Dependency Review action also blocks newly introduced dependencies with high or critical known vulnerabilities on pull requests. The OWASP scan uses the `NVD_API_KEY` GitHub repository secret; it is skipped on forked pull requests where repository secrets are unavailable. The HTML and JSON reports are uploaded as workflow artifacts.
 5. **Pass artifact to CD:** upload the verified JAR only after analysis and dependency review pass; deployment downloads that same JAR.
 6. **CD - staging release:** on a successful push to `master`, deploy that same JAR to the Azure `staging` slot using the pinned Azure Web Apps Deploy v3 action and the repository secret `AZURE_WEBAPP_PUBLISH_PROFILE_STAGING`. The secret must contain the publish profile downloaded from the staging slot.
 7. **CD - staging validation:** run REST Assured smoke checks against the deployed URL, then Selenium/Cucumber browser end-to-end tests, a low-load k6 performance check, and an OWASP ZAP passive baseline scan. Any failing check blocks this validation job.
@@ -73,6 +73,10 @@ REST Assured is used only for post-deployment checks, so those checks do not con
 The workflow does not configure continuous telemetry. For an operational release, connect the App Service to Azure Application Insights and review availability, errors, and response times after the production swap.
 
 No active penetration test is run: the ZAP baseline is a passive, unauthenticated DAST scan, not a substitute for a full penetration test.
+
+### Configure the OWASP Dependency-Check API key
+
+Request a free NVD API key at [NVD API Key Request](https://nvd.nist.gov/developers/request-an-api-key). After receiving it, add it in GitHub under **Settings → Secrets and variables → Actions → New repository secret** with the name `NVD_API_KEY`. Keep the key in GitHub Secrets; do not commit it to the repository. The CI scan intentionally fails on pushes and same-repository pull requests if this secret is missing, so configure it before relying on the dependency scan.
 
 ### SonarQube Cloud findings
 

@@ -47,6 +47,26 @@ jobs:
       - name: Enforce coverage gates and package application
         run: mvn --batch-mode -DskipTests verify
 
+      - name: Verify NVD API key is configured
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then
+            echo "::error::Add the NVD_API_KEY repository secret before running OWASP Dependency-Check."
+            exit 1
+          fi
+
+      - name: Scan Maven dependencies with OWASP Dependency-Check
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          mvn --batch-mode org.owasp:dependency-check-maven:13.0.0:check \
+            "-DnvdApiKey=$NVD_API_KEY" \
+            -DfailBuildOnCVSS=7 \
+            -Dformats=HTML,JSON
+
       - name: Analyze with SonarQube Cloud
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
@@ -72,6 +92,16 @@ jobs:
         uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
         with:
           fail-on-severity: high
+
+      - name: Upload OWASP Dependency-Check report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dependency-check-report
+          path: |
+            target/dependency-check-report.html
+            target/dependency-check-report.json
+          if-no-files-found: warn
 
       - name: Upload JaCoCo report
         if: always()
