@@ -78,6 +78,8 @@ No active penetration test is run: the ZAP baseline is a passive, unauthenticate
 
 Request a free NVD API key at [NVD API Key Request](https://nvd.nist.gov/developers/request-an-api-key). After receiving it, add it in GitHub under **Settings → Secrets and variables → Actions → New repository secret** with the name `NVD_API_KEY`. Keep the key in GitHub Secrets; do not commit it to the repository. The CI scan intentionally fails on pushes and same-repository pull requests if this secret is missing, so configure it before relying on the dependency scan.
 
+The Dependency-Check Maven plugin is declared in `pom.xml` so the existing Maven dependency cache includes the scanner. The workflow uses Maven's `-U` option to retry resolution after cached failed downloads; if Maven Central is temporarily rate-limiting requests (HTTP 429), rerun the workflow after a short wait.
+
 ### SonarQube Cloud findings
 
 SonarQube identified these issues and the project now addresses them:

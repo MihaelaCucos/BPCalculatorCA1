@@ -62,7 +62,7 @@ jobs:
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
-          mvn --batch-mode org.owasp:dependency-check-maven:13.0.0:check \
+          mvn --batch-mode -U org.owasp:dependency-check-maven:13.0.0:check \
             "-DnvdApiKey=$NVD_API_KEY" \
             -DfailBuildOnCVSS=7 \
             -Dformats=HTML,JSON
