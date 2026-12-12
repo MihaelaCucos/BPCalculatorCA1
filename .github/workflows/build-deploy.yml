@@ -202,7 +202,8 @@ jobs:
   smoke_tests:
     name: Run k6 smoke tests
     runs-on: ubuntu-latest
-    needs: deploy-staging
+    needs: [deploy-staging, validate-staging]
+    if: ${{ always() && needs.deploy-staging.result == 'success' }}
     permissions:
       contents: read
     env:
