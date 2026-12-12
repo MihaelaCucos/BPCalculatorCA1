@@ -1,5 +1,5 @@
 import http from 'k6/http';
-import { check } from 'k6';
+import { check, sleep } from 'k6';
 
 const baseUrl =
   __ENV.BASE_URL ||
@@ -14,7 +14,7 @@ export const options = {
   cloud: {
     projectID: 8514436,
     distribution: {
-      ashburn: { loadZone: 'amazon:us:ashburn', percent: 100 },
+      dublin: { loadZone: 'amazon:ie:dublin', percent: 100 },
     },
   },
   thresholds: {
@@ -24,20 +24,28 @@ export const options = {
 };
 
 export default function () {
-  const home = http.get(`${baseUrl}/`);
+  const home = http.get(`${baseUrl}/`, {
+    timeout: '10s',
+    tags: { name: 'GET /' },
+  });
   check(home, {
     'home page responds successfully': (response) => response.status === 200,
     'home page contains calculator title': (response) =>
-      response.body.includes('BP Category Calculator'),
+      (response.body || '').includes('BP Category Calculator'),
   });
 
   const result = http.post(`${baseUrl}/`, {
     systolic: '120',
     diastolic: '79',
+  }, {
+    timeout: '10s',
+    tags: { name: 'POST /' },
   });
   check(result, {
     'calculation responds successfully': (response) => response.status === 200,
     'calculation returns expected category': (response) =>
-      response.body.includes('Pre-High Blood Pressure'),
+      (response.body || '').includes('Pre-High Blood Pressure'),
   });
+
+  sleep(1);
 }
