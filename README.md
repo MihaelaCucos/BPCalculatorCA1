@@ -61,16 +61,28 @@ The GitHub Actions workflow follows the assessment stages in order:
 2. **CI - coverage and package:** enforce at least 85% instruction and branch coverage, then package the executable Spring Boot JAR.
 3. **CI - code analysis:** submit the coverage report to SonarQube Cloud and wait for its quality gate.
 4. **CI - dependency security:** OWASP Dependency-Check scans Maven dependencies against known CVEs and fails the build for findings with CVSS 7 or higher. GitHub's Dependency Review action also blocks newly introduced dependencies with high or critical known vulnerabilities on pull requests. The OWASP scan uses the `NVD_API_KEY` GitHub repository secret; it is skipped on forked pull requests where repository secrets are unavailable. The HTML and JSON reports are uploaded as workflow artifacts.
-5. **Pass artifact to CD:** upload the verified JAR only after analysis and dependency review pass; deployment downloads that same JAR.
-6. **CD - staging release:** on a successful push to `master`, deploy that same JAR to the Azure `staging` slot using the pinned Azure Web Apps Deploy v3 action and the repository secret `AZURE_WEBAPP_PUBLISH_PROFILE_STAGING`. The secret must contain the publish profile downloaded from the staging slot.
-7. **CD - staging validation:** run REST Assured smoke checks against the deployed URL, then Selenium/Cucumber browser end-to-end tests, a low-load k6 performance check, and an OWASP ZAP passive baseline scan. Any failing check blocks this validation job.
+5. **Pass artifact to CD:** after analysis and dependency review pass, download and SHA-256 verify the pinned Grafana OpenTelemetry Java agent, then upload it with the verified JAR. Deployment downloads this same package.
+6. **CD - staging release:** on a successful push to `master`, deploy the application package to the Azure `staging` slot using the pinned Azure Web Apps Deploy v3 action and the repository secret `AZURE_WEBAPP_PUBLISH_PROFILE_STAGING`. The secret must contain the publish profile downloaded from the staging slot.
+7. **CD - staging validation:** run REST Assured smoke checks against the deployed URL, then Selenium/Cucumber browser end-to-end tests, a low-load k6 performance check, and an OWASP ZAP passive baseline scan. Failing smoke, E2E, or performance tests block this validation job; ZAP alerts are reported but do not fail it.
 8. **Production promotion:** after reviewing the staging checks, manually swap the staging and production slots in Azure. This is a blue-green release: production continues serving its current version until the swap, and a reverse swap can roll back the application version. The workflow does not automatically swap production.
 
 The staging App Service must use the **Java 21** stack with **Java SE** (the Spring Boot JAR includes embedded Tomcat). Configure a required reviewer on the GitHub `Staging` environment if staging deployments need approval. The production slot swap is a separate manual authorization gate in Azure.
 
 REST Assured is used only for post-deployment checks, so those checks do not contribute to the application JaCoCo coverage gate. The k6 test in `perf/staging.js` uses three virtual users for 30 seconds, checks the home page and a valid calculation, and enforces under 1% failed requests and a 95th-percentile response time below 1.5 seconds. This is a small staging baseline, not a stress test.
 
-The workflow does not configure continuous telemetry. For an operational release, connect the App Service to Azure Application Insights and review availability, errors, and response times after the production swap.
+The workflow does not create Grafana dashboards or alert rules. Configure suitable dashboards and alerts in Grafana Cloud, then review availability, errors, and response times after production promotion.
+
+### Grafana Cloud application telemetry
+
+The CI workflow downloads Grafana's OpenTelemetry Java agent v2.34.0.2, verifies its published SHA-256 checksum, and deploys it beside the Spring Boot JAR in the staging slot. To enable instrumentation, configure these App Settings on the Azure `staging` slot:
+
+- `JAVA_TOOL_OPTIONS=-javaagent:/home/site/wwwroot/otel/grafana-opentelemetry-java.jar`
+- `OTEL_SERVICE_NAME=bpcalculator`
+- `OTEL_RESOURCE_ATTRIBUTES=deployment.environment=staging`
+- `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` from the Grafana Cloud OpenTelemetry setup
+- `OTEL_EXPORTER_OTLP_HEADERS` from the newly generated Grafana token
+
+Mark these environment-specific App Settings as deployment-slot settings so they remain with staging during a slot swap. Store the generated authorization header only in Azure App Settings or Key Vault, never in the repository. Create separate production values after staging is verified. The token previously pasted into chat must be revoked and replaced before use.
 
 No active penetration test is run: the ZAP baseline is a passive, unauthenticated DAST scan, not a substitute for a full penetration test.
 
