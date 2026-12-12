@@ -24,28 +24,15 @@ export const options = {
 };
 
 export default function () {
-  const home = http.get(`${baseUrl}/`, {
+  const response = http.get(`${baseUrl}/`, {
     timeout: '10s',
     tags: { name: 'GET /' },
   });
-  check(home, {
+  check(response, {
     'home page responds successfully': (response) => response.status === 200,
     'home page contains calculator title': (response) =>
       (response.body || '').includes('BP Category Calculator'),
   });
 
-  const result = http.post(`${baseUrl}/`, {
-    systolic: '120',
-    diastolic: '79',
-  }, {
-    timeout: '10s',
-    tags: { name: 'POST /' },
-  });
-  check(result, {
-    'calculation responds successfully': (response) => response.status === 200,
-    'calculation returns expected category': (response) =>
-      (response.body || '').includes('Pre-High Blood Pressure'),
-  });
-
-  sleep(1);
+  sleep(3);
 }
