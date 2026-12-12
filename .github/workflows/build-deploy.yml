@@ -192,17 +192,49 @@ jobs:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: mvn --batch-mode -Dtest=RunCucumberAcceptanceTest "-Dwebdriver.chrome.driver=${{ steps.setup-chrome.outputs.chromedriver-path }}" "-De2e.base-url=$STAGING_URL" test
 
-      - name: Set up k6
-        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
-        with:
-          k6-version: "2.4.0"
-
-      - name: Run low-load k6 performance test against staging
-        run: k6 run perf/staging.js
-
       - name: Run OWASP ZAP passive baseline scan against staging
         uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
           target: ${{ env.STAGING_URL }}
           allow_issue_writing: false
           fail_action: false
+
+  smoke_tests:
+    name: Run k6 smoke tests
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    permissions:
+      contents: read
+    env:
+      BASE_URL: https://bpcalculatorca1-staging-e9axasbhf9gbfecy.denmarkeast-01.azurewebsites.net
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Verify Grafana Cloud k6 token is configured
+        env:
+          GRAFANA_K6_CLOUD_TOKEN: ${{ secrets.GRAFANA_K6_CLOUD_TOKEN }}
+        run: |
+          if [ -z "$GRAFANA_K6_CLOUD_TOKEN" ]; then
+            echo "::error::Add a newly generated Grafana Cloud k6 token as the GRAFANA_K6_CLOUD_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Run smoke test against Azure staging in Grafana Cloud
+        env:
+          K6_CLOUD_TOKEN: ${{ secrets.GRAFANA_K6_CLOUD_TOKEN }}
+        run: |
+          docker run --rm \
+            --env BASE_URL \
+            --env K6_CLOUD_TOKEN \
+            --volume "$PWD/perf:/scripts:rw" \
+            grafana/k6:1.4.2 \
+            cloud run --summary-export=/scripts/k6-summary.json /scripts/staging.js
+
+      - name: Upload k6 report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: k6-load-test-report
+          path: perf/k6-summary.json
+          if-no-files-found: warn
