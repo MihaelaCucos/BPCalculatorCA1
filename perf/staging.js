@@ -14,7 +14,7 @@ export const options = {
   cloud: {
     projectID: 8514436,
     distribution: {
-      dublin: { loadZone: 'amazon:ie:dublin', percent: 100 },
+      stockholm: { loadZone: 'amazon:se:stockholm', percent: 100 },
     },
   },
   thresholds: {
