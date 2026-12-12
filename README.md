@@ -83,7 +83,9 @@ The NVD API key is required to fetch vulnerability data. Request a free key at [
 Fixes made after the scanner findings and initial CI failures:
 
 - The Dependency-Check Maven plugin is declared in `pom.xml`, making it part of the Maven dependency cache key used by `setup-java`.
+- The scanner's CVSS threshold, report formats, and scope settings are configured in `pom.xml`; its CVE suppressions are maintained in [`owasp-skip-checks.xml`](./owasp-skip-checks.xml). The CPE analyzer remains enabled; disabling it globally would hide unrelated CPE-based findings.
 - The scan command uses Maven's `-U` option so Maven rechecks dependencies after failed or stale resolution. An earlier run was blocked by a transient Maven Central HTTP 429 response; if rate limiting happens again, rerun the workflow after a short wait.
+- The latest scan reported CVE-2022-31691 against Spring Boot DevTools. This CVE affects Spring Tools IDE and VS Code YAML-editing extensions, not the runtime DevTools artifact, so a time-limited suppression is scoped to that artifact and CVE only.
 - The latest failing scan associated Spring Framework 6.2.19 with CVE-2026-47883, CVE-2026-47884, CVE-2026-47885, CVE-2026-47886, CVE-2026-47887, CVE-2026-47888, CVE-2026-47889, CVE-2026-47890, CVE-2026-47891, CVE-2026-47892, CVE-2026-47893, CVE-2026-59280, CVE-2026-59281, CVE-2026-59282, CVE-2026-59283, CVE-2026-59313, and CVE-2026-59314. Spring's open-source fix for the critical Spring Framework findings is in 7.0.9; the 6.2.20 fix is enterprise-only. The parent was upgraded to Spring Boot 4.2.0, which manages Spring Framework 7.1.0. This major-version upgrade also moves other managed dependencies:
 
   | Component | Latest failing scan | Current dependency tree |
@@ -95,7 +97,7 @@ Fixes made after the scanner findings and initial CI failures:
   | Thymeleaf | 3.1.5 | 3.1.7.RELEASE |
   | Log4j API | 2.24.3 | 2.26.1 |
 
-The Boot 4 migration also uses its focused MVC and REST-client test modules and updated test package names. Local `mvn clean verify` passes (40 tests; two staging smoke tests are skipped without a staging URL). This confirms the build and tests, not the vulnerability status: rerun CI and inspect the Dependency-Check report artifact. No vulnerability suppressions have been added.
+The Boot 4 migration also uses its focused MVC and REST-client test modules and updated test package names. Local `mvn clean verify` passes (40 tests; two staging smoke tests are skipped without a staging URL). This confirms the build and tests, not the vulnerability status: rerun CI and inspect the Dependency-Check report artifact.
 
 ### SonarQube Cloud findings
 

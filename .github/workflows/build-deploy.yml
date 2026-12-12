@@ -63,9 +63,7 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           mvn --batch-mode -U org.owasp:dependency-check-maven:13.0.0:check \
-            "-DnvdApiKey=$NVD_API_KEY" \
-            -DfailBuildOnCVSS=7 \
-            -Dformats=HTML,JSON
+            "-DnvdApiKey=$NVD_API_KEY"
 
       - name: Analyze with SonarQube Cloud
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
