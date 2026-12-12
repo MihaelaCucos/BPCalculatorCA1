@@ -74,11 +74,28 @@ The workflow does not configure continuous telemetry. For an operational release
 
 No active penetration test is run: the ZAP baseline is a passive, unauthenticated DAST scan, not a substitute for a full penetration test.
 
-### Configure the OWASP Dependency-Check API key
+### OWASP Dependency-Check setup and remediation
 
-Request a free NVD API key at [NVD API Key Request](https://nvd.nist.gov/developers/request-an-api-key). After receiving it, add it in GitHub under **Settings → Secrets and variables → Actions → New repository secret** with the name `NVD_API_KEY`. Keep the key in GitHub Secrets; do not commit it to the repository. The CI scan intentionally fails on pushes and same-repository pull requests if this secret is missing, so configure it before relying on the dependency scan.
+The CI workflow runs OWASP Dependency-Check Maven plugin 13.0.0 against Maven dependencies and fails when it finds a vulnerability with CVSS 7 or higher. The HTML and JSON reports are uploaded as the `dependency-check-report` workflow artifact, including when the scan fails. On pull requests from forks, this scan is skipped because repository secrets are unavailable; GitHub Dependency Review still checks proposed dependency changes for high or critical vulnerabilities.
 
-The Dependency-Check Maven plugin is declared in `pom.xml` so the existing Maven dependency cache includes the scanner. The workflow uses Maven's `-U` option to retry resolution after cached failed downloads; if Maven Central is temporarily rate-limiting requests (HTTP 429), rerun the workflow after a short wait.
+The NVD API key is required to fetch vulnerability data. Request a free key at [NVD API Key Request](https://nvd.nist.gov/developers/request-an-api-key), then add it in GitHub under **Settings → Secrets and variables → Actions → New repository secret** with the name `NVD_API_KEY`. The workflow checks that the secret is configured before scanning pushes and same-repository pull requests. Keep the key in GitHub Secrets; never commit it to the repository.
+
+Fixes made after the scanner findings and initial CI failures:
+
+- The Dependency-Check Maven plugin is declared in `pom.xml`, making it part of the Maven dependency cache key used by `setup-java`.
+- The scan command uses Maven's `-U` option so Maven rechecks dependencies after failed or stale resolution. An earlier run was blocked by a transient Maven Central HTTP 429 response; if rate limiting happens again, rerun the workflow after a short wait.
+- The latest failing scan associated Spring Framework 6.2.19 with CVE-2026-47883, CVE-2026-47884, CVE-2026-47885, CVE-2026-47886, CVE-2026-47887, CVE-2026-47888, CVE-2026-47889, CVE-2026-47890, CVE-2026-47891, CVE-2026-47892, CVE-2026-47893, CVE-2026-59280, CVE-2026-59281, CVE-2026-59282, CVE-2026-59283, CVE-2026-59313, and CVE-2026-59314. Spring's open-source fix for the critical Spring Framework findings is in 7.0.9; the 6.2.20 fix is enterprise-only. The parent was upgraded to Spring Boot 4.2.0, which manages Spring Framework 7.1.0. This major-version upgrade also moves other managed dependencies:
+
+  | Component | Latest failing scan | Current dependency tree |
+  | --- | --- | --- |
+  | Spring Boot parent | 3.5.16 | 4.2.0 |
+  | Spring Framework | 6.2.19 | 7.1.0 |
+  | Tomcat Embedded Core | 10.1.55 | 11.0.27 |
+  | Jackson Databind | 2.21.4 | 3.1.8 |
+  | Thymeleaf | 3.1.5 | 3.1.7.RELEASE |
+  | Log4j API | 2.24.3 | 2.26.1 |
+
+The Boot 4 migration also uses its focused MVC and REST-client test modules and updated test package names. Local `mvn clean verify` passes (40 tests; two staging smoke tests are skipped without a staging URL). This confirms the build and tests, not the vulnerability status: rerun CI and inspect the Dependency-Check report artifact. No vulnerability suppressions have been added.
 
 ### SonarQube Cloud findings
 
