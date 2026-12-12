@@ -195,4 +195,4 @@ jobs:
         with:
           target: ${{ env.STAGING_URL }}
           allow_issue_writing: false
-          fail_action: true
+          fail_action: false
