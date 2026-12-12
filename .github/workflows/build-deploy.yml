@@ -94,7 +94,7 @@ jobs:
       - name: Download and verify Grafana OpenTelemetry Java agent
         run: |
           mkdir -p target/otel
-          curl --fail --location --retry 3 \
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 3 \
             https://github.com/grafana/grafana-opentelemetry-java/releases/download/v2.34.0.2/grafana-opentelemetry-java.jar \
             --output target/otel/grafana-opentelemetry-java.jar
           echo "74375ed75c1fcfae4607cf6695f777056cc495c1e48c6d3b36e34591cf249b5e  target/otel/grafana-opentelemetry-java.jar" | sha256sum --check
