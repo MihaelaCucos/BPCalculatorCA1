@@ -1,0 +1,8 @@
+# Require the repository owner to review application and release-security changes.
+/.github/CODEOWNERS @MihaelaCucos
+/.github/workflows/ @MihaelaCucos
+/README.md @MihaelaCucos
+/pom.xml @MihaelaCucos
+/owasp-skip-checks.xml @MihaelaCucos
+/src/main/java/ @MihaelaCucos
+/src/main/resources/ @MihaelaCucos

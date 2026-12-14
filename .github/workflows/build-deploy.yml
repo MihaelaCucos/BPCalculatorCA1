@@ -239,3 +239,15 @@ jobs:
           name: k6-load-test-report
           path: perf/k6-summary.json
           if-no-files-found: warn
+
+  authorize-production:
+    name: CD - approve production promotion
+    runs-on: ubuntu-latest
+    needs: [validate-staging, smoke_tests]
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && needs.validate-staging.result == 'success' && needs.smoke_tests.result == 'success' }}
+    permissions:
+      contents: none
+    environment: Production
+    steps:
+      - name: Record production approval
+        run: echo "Production approval granted. Perform the authorized slot swap manually in Azure."
