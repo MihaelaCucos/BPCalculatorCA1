@@ -6,6 +6,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -29,7 +31,9 @@ class BloodPressureControllerTest {
                 .andExpect(content().string(containsString("for=\"systolic\"")))
                 .andExpect(content().string(containsString("id=\"systolic\"")))
                 .andExpect(content().string(containsString("for=\"diastolic\"")))
-                .andExpect(content().string(containsString("id=\"diastolic\"")));
+                .andExpect(content().string(containsString("id=\"diastolic\"")))
+                .andExpect(content().string(containsString("Recent results")))
+                .andExpect(content().string(containsString("result-history.js")));
     }
 
     @Test
@@ -37,6 +41,41 @@ class BloodPressureControllerTest {
         mockMvc.perform(post("/").param("systolic", "120").param("diastolic", "79"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Pre-High Blood Pressure")));
+    }
+
+    @Test
+    void validPostIncludesDataNeededForBrowserHistory() throws Exception {
+        String historyEntryId = "2bb6bd49-63e6-40cf-8943-92d6051dc951";
+
+        mockMvc.perform(post("/")
+                        .param("systolic", "120")
+                        .param("diastolic", "79")
+                        .param("historyEntryId", historyEntryId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-systolic=\"120\"")))
+                .andExpect(content().string(containsString("data-diastolic=\"79\"")))
+                .andExpect(content().string(containsString("data-category=\"Pre-High Blood Pressure\"")))
+                .andExpect(content().string(containsString("data-history-entry-id=\"" + historyEntryId + "\"")))
+                .andExpect(content().string(matchesPattern(
+                        "(?s).*id=\"historyEntryId\"[^>]*value=\"" + historyEntryId + "\".*")));
+    }
+
+    @Test
+    void validPostWithoutHistoryIdGeneratesAnIdForTheResult() throws Exception {
+        mockMvc.perform(post("/").param("systolic", "120").param("diastolic", "79"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(matchesPattern(
+                        "(?s).*id=\"historyEntryId\"[^>]*value=\"[0-9a-fA-F-]{36}\".*")));
+    }
+
+    @Test
+    void invalidPostDoesNotRenderAHistoryResult() throws Exception {
+        mockMvc.perform(post("/")
+                        .param("systolic", "69")
+                        .param("diastolic", "60")
+                        .param("historyEntryId", "not-a-valid-result"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("id=\"calculationResult\""))));
     }
 
     @Test

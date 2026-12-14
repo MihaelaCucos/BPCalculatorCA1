@@ -7,7 +7,6 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.junit.jupiter.api.Assertions;
 import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.WebElement;
@@ -23,7 +22,8 @@ public class BloodPressureAcceptanceSteps {
     @Value("${e2e.base-url:}")
     private String configuredBaseUrl;
 
-    private WebDriver browser;
+    private String baseUrl;
+    private ChromeDriver browser;
 
     @Before
     public void startBrowser() {
@@ -34,10 +34,14 @@ public class BloodPressureAcceptanceSteps {
             options.setBinary(chromeBinary);
         }
         browser = new ChromeDriver(options);
-        String baseUrl = configuredBaseUrl.isBlank()
+        baseUrl = configuredBaseUrl.isBlank()
                 ? "http://127.0.0.1:" + port
                 : configuredBaseUrl;
         browser.get(baseUrl);
+        browser.executeScript(
+                "localStorage.removeItem('bpcalculator.result-history.v1');"
+                        + "localStorage.removeItem('bpcalculator.cleared-result-ids.v1');");
+        browser.navigate().refresh();
     }
 
     @Given("I have opened the blood pressure calculator")
@@ -58,6 +62,33 @@ public class BloodPressureAcceptanceSteps {
         Assertions.assertEquals(Integer.toString(systolic), systolicInput.getDomProperty("value"));
         Assertions.assertEquals(Integer.toString(diastolic), diastolicInput.getDomProperty("value"));
         browser.findElement(By.id("form1")).submit();
+    }
+
+    @When("I return to the calculator")
+    public void returnToCalculator() {
+        browser.get(baseUrl);
+    }
+
+    @When("I clear result history")
+    public void clearResultHistory() {
+        browser.findElement(By.id("clearHistory")).click();
+    }
+
+    @Then("result history contains {string} and a timestamp")
+    public void resultHistoryContainsReadingAndTimestamp(String reading) {
+        WebElement historyItem = browser.findElement(By.cssSelector("#resultHistory .history-item"));
+        Assertions.assertTrue(historyItem.getText().contains(reading));
+
+        WebElement timestamp = historyItem.findElement(By.tagName("time"));
+        Assertions.assertFalse(timestamp.getText().isBlank());
+        Assertions.assertFalse(timestamp.getAttribute("datetime").isBlank());
+        Assertions.assertEquals(1, browser.findElements(By.cssSelector("#resultHistory .history-item")).size());
+    }
+
+    @Then("result history is empty")
+    public void resultHistoryIsEmpty() {
+        Assertions.assertTrue(browser.findElements(By.cssSelector("#resultHistory .history-item")).isEmpty());
+        Assertions.assertTrue(browser.findElement(By.id("resultHistory")).getText().contains("No results yet."));
     }
 
     @Then("the calculator displays category {string}")
