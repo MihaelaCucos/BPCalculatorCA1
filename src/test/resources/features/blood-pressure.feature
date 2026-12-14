@@ -22,3 +22,12 @@ Feature: Blood pressure categorization
     Given I have opened the blood pressure calculator
     When I submit a reading with systolic 69 and diastolic 60
     Then the calculator displays validation message "Invalid Systolic Value"
+    And result history is empty
+
+  Scenario: Keep successful calculations in browser history
+    Given I have opened the blood pressure calculator
+    When I submit a reading with systolic 120 and diastolic 79
+    And I return to the calculator
+    Then result history contains "120 / 79 mmHg" and a timestamp
+    When I clear result history
+    Then result history is empty

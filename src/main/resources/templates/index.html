@@ -11,6 +11,7 @@
     <div class="row">
         <div class="col-md-4">
             <form method="post" th:object="${bloodPressure}" id="form1">
+                <input id="historyEntryId" name="historyEntryId" type="hidden" th:value="${historyEntryId}"/>
                 <div th:if="${#fields.hasErrors()}" class="text-danger">
                     <span th:errors="*{*}"></span>
                 </div>
@@ -28,11 +29,29 @@
                     <input type="submit" value="Submit" class="btn btn-default"/>
                 </div>
                 <div class="form-group" th:if="${!#fields.hasErrors() and bloodPressure.category != null}">
-                    <span th:text="${bloodPressure.category.displayName}"></span>
+                    <span id="calculationResult"
+                          th:text="${bloodPressure.category.displayName}"
+                          th:data-systolic="${bloodPressure.systolic}"
+                          th:data-diastolic="${bloodPressure.diastolic}"
+                          th:data-category="${bloodPressure.category.displayName}"
+                          th:data-history-entry-id="${historyEntryId}"></span>
                 </div>
             </form>
         </div>
+        <aside class="col-md-8" aria-labelledby="history-heading">
+            <section class="history-panel">
+                <div class="history-header">
+                    <h2 id="history-heading">Recent results</h2>
+                    <button id="clearHistory" class="btn btn-outline-secondary btn-sm" type="button">Clear history</button>
+                </div>
+                <p class="history-note">History stays in this browser. Readings are sent to the calculator server only to calculate a result.</p>
+                <p id="historyStatus" class="history-status" role="status" aria-live="polite"></p>
+                <ol id="resultHistory" class="history-list" aria-label="Blood pressure result history"></ol>
+                <noscript><p class="history-note">Enable JavaScript to save and display result history.</p></noscript>
+            </section>
+        </aside>
     </div>
+    <script th:src="@{/js/result-history.js}" defer></script>
 </main>
 </body>
 </html>

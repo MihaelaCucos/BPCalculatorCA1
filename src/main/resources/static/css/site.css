@@ -43,3 +43,87 @@ body {
   white-space: nowrap;
   line-height: 60px;
 }
+
+.history-panel {
+  height: 100%;
+  padding: 1.25rem;
+  border: 1px solid #dee2e6;
+  border-radius: .25rem;
+  background: #fff;
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.history-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.history-note,
+.history-status {
+  margin: .75rem 0 0;
+  color: #59636e;
+  font-size: .875rem;
+}
+
+.history-status:empty {
+  display: none;
+}
+
+.history-list {
+  max-height: 27rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.history-item,
+.history-empty {
+  padding: .8rem 0;
+  border-top: 1px solid #e5e8eb;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.history-reading {
+  display: block;
+  color: #1e3441;
+  font-weight: 700;
+}
+
+.history-category,
+.history-time {
+  color: #59636e;
+  font-size: .875rem;
+}
+
+.history-time {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.history-empty {
+  color: #59636e;
+}
+
+@media (max-width: 767.98px) {
+  .history-panel {
+    margin-top: 1rem;
+  }
+
+  .history-time {
+    max-width: 45%;
+    white-space: normal;
+  }
+}
